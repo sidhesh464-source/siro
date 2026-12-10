@@ -248,6 +248,11 @@ def _cache_set(key, val):
             _CACHE.popitem(last=False)
 
 
+@app.route('/health')
+def health():
+    return jsonify({'status': 'ok'})
+
+
 @app.route('/api/search/songs')
 def api_search_songs():
     query = request.args.get('query', '').strip()
@@ -258,7 +263,7 @@ def api_search_songs():
     cached = _cache_get(cache_key)
     if cached is not None:
         return jsonify(cached)
-    raw_songs = jiosaavn.search_for_song(query, False, True) or []
+    raw_songs = jiosaavn.search_for_song(query, False, True, limit=limit) or []
     if isinstance(raw_songs, dict):
         raw_songs = [raw_songs]
     results = [s for s in (_to_saavn_song(item) for item in raw_songs[:limit]) if s]

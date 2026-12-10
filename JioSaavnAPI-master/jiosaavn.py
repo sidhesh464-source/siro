@@ -1,37 +1,43 @@
 import requests
+from requests.adapters import HTTPAdapter
+from concurrent.futures import ThreadPoolExecutor
 import endpoints
 import helper
 import json
 from traceback import print_exc
 import re
 
+_SESSION = requests.Session()
+_ADAPTER = HTTPAdapter(pool_connections=100, pool_maxsize=100)
+_SESSION.mount('https://', _ADAPTER)
+_SESSION.mount('http://', _ADAPTER)
+_EXECUTOR = ThreadPoolExecutor(max_workers=8)
 
-def search_for_song(query, lyrics, songdata):
+
+def search_for_song(query, lyrics, songdata, limit=5):
     if query.startswith('http') and 'saavn.com' in query:
         id = get_song_id(query)
         return get_song(id, lyrics)
 
     search_base_url = endpoints.search_base_url+query
-    response = requests.get(search_base_url).text.encode().decode('unicode-escape')
+    response = _SESSION.get(search_base_url, timeout=6).text.encode().decode('unicode-escape')
     pattern = r'\(From "([^"]+)"\)'
     response = json.loads(re.sub(pattern, r"(From '\1')", response))
     song_response = response['songs']['data']
     if not songdata:
         return song_response
-    songs = []
-    for song in song_response:
-        id = song['id']
-        song_data = get_song(id, lyrics)
-        if song_data:
-            songs.append(song_data)
-    return songs
+    song_ids = [song['id'] for song in song_response[:limit] if song.get('id')]
+    if not song_ids:
+        return []
+    futures = [_EXECUTOR.submit(get_song, sid, lyrics) for sid in song_ids]
+    return [res for res in (f.result() for f in futures) if res]
 
 
 def get_song(id, lyrics):
     try:
         song_details_base_url = endpoints.song_details_base_url+id
-        song_response = requests.get(
-            song_details_base_url).text.encode().decode('unicode-escape')
+        song_response = _SESSION.get(
+            song_details_base_url, timeout=6).text.encode().decode('unicode-escape')
         song_response = json.loads(song_response)
         song_data = helper.format_song(song_response[id], lyrics)
         if song_data:
