@@ -1,1 +1,1 @@
-web: gunicorn app:app --worker-class gthread --workers 4 --threads 8 --timeout 100 --keep-alive 5 --log-file=-
+web: gunicorn app:app --worker-class gthread --workers 1 --threads 16 --timeout 100 --keep-alive 5 --log-file=-

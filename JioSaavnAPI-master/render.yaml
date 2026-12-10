@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --worker-class gthread --workers 4 --threads 8 --timeout 100 --keep-alive 5 --log-file=-
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 16 --timeout 100 --keep-alive 5 --log-file=-
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
